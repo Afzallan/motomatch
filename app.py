@@ -284,15 +284,11 @@ if page == "🔍 Cari Rekomendasi":
             )
 
         in_budget = filter_motors(MOTORS, budget_max=budget_input, hard_budget_filter=True)
-        near_budget = [
-            m for m in MOTORS if budget_input < m["harga_otr"] <= budget_input * 1.12
-        ]
 
-        c1, c2, c3 = st.columns(3)
+        c1, c2 = st.columns(2)
         c1.metric("Motor Masuk Budget", f"{len(in_budget)} unit")
-        c2.metric("Alternatif Dekat (+12%)", f"{len(near_budget)} unit")
         brands_avail = sorted({m["brand"] for m in in_budget})
-        c3.metric("Brand Tersedia", f"{len(brands_avail)} / 5")
+        c2.metric("Brand Tersedia", f"{len(brands_avail)} / 5")
 
         if in_budget:
             st.markdown("#### Pratinjau Motor Masuk Budget")
@@ -426,15 +422,8 @@ if page == "🔍 Cari Rekomendasi":
                     index=brand_opts.index(st.session_state.brand),
                 )
 
-            c5, c6, c7, c8 = st.columns(4)
+            c5, c6 = st.columns(2)
             with c5:
-                kat_opts = ["Semua", "Harian", "Sport-Trail", "Retro-Custom"]
-                st.session_state.kategori = st.selectbox(
-                    "Kategori Gaya",
-                    kat_opts,
-                    index=kat_opts.index(st.session_state.kategori),
-                )
-            with c6:
                 kota_opts = ["Semua"] + sorted({d["kota"] for d in DEALERS})
                 st.session_state.kota_banten = st.selectbox(
                     "Kota/Kab. Dealer Banten",
@@ -443,34 +432,12 @@ if page == "🔍 Cari Rekomendasi":
                     if st.session_state.kota_banten in kota_opts
                     else 0,
                 )
-            with c7:
+            with c6:
                 st.session_state.top_n = st.selectbox(
                     "Jumlah Rekomendasi",
                     [3, 5, 8],
                     index=[3, 5, 8].index(st.session_state.top_n),
                 )
-            with c8:
-                st.write("")
-                st.session_state.strict_budget = st.checkbox(
-                    "Ketat sesuai budget (tanpa +12%)",
-                    value=st.session_state.strict_budget,
-                )
-
-        # Panel Simulasi Cicilan
-        with st.expander("💳 Atur Simulasi Angsuran (Kredit)", expanded=False):
-            sc1, sc2, sc3 = st.columns(3)
-            st.session_state.dp_persen = sc1.slider("DP (%)", 10, 50, int(st.session_state.dp_persen), 5)
-            tenor_opts = [11, 17, 23, 29, 35]
-            st.session_state.tenor_bulan = sc2.selectbox(
-                "Tenor (bulan)", tenor_opts, index=tenor_opts.index(st.session_state.tenor_bulan)
-            )
-            st.session_state.bunga_tahunan = sc3.number_input(
-                "Bunga Flat/thn (%)", 6.0, 28.0, float(st.session_state.bunga_tahunan), 0.5
-            )
-            st.caption(
-                "*Angsuran merupakan estimasi simulasi (bunga flat). "
-                "Nominal riil mengikuti kebijakan leasing & promo DP masing-masing.*"
-            )
 
         # Jalankan Mesin AI (Improved: Fuzzy Logic + CBR)
         ai_res = recommend_motors(
@@ -482,35 +449,14 @@ if page == "🔍 Cari Rekomendasi":
             brand=st.session_state.brand,
             top_n=int(st.session_state.top_n),
             use_fuzzy=True,
-            strict_budget=bool(st.session_state.strict_budget),
+            strict_budget=False,
         )
         recs = ai_res["recommendations"]
-
-        # Panel Transparansi Cara Kerja AI (Bagus saat Demo Live!)
-        with st.expander("🧠 Lihat Cara Kerja AI (Derajat Fuzzy, Aturan Aktif & Bobot Dinamis)", expanded=False):
-            fi = ai_res["fuzzy_info"]
-            fc1, fc2 = st.columns(2)
-            with fc1:
-                st.markdown("**Derajat Keanggotaan Jarak (`km/hari`)**")
-                st.json(fi["mu_jarak"])
-                st.markdown("**Derajat Keanggotaan Budget**")
-                st.json(fi["mu_budget"])
-            with fc2:
-                st.markdown("**Bobot Dinamis Hasil Fuzzy Logic (total = 1.0)**")
-                w_df = pd.DataFrame(
-                    [{"Kriteria": k, "Bobot": v, "Persen (%)": round(v * 100, 1)} for k, v in ai_res["weights"].items()]
-                )
-                st.dataframe(w_df, width="stretch", hide_index=True)
-                st.bar_chart(w_df.set_index("Kriteria")["Persen (%)"], color="#2563eb")
-            st.markdown("**Aturan IF-THEN Fuzzy yang Aktif:**")
-            for rule in fi["active_rules"]:
-                st.markdown(f"- `{rule}`")
 
         # Daftar Hasil Rekomendasi
         if not recs:
             st.warning(
-                "Tidak ada motor yang cocok dengan filter ini. Coba naikkan budget, ganti kategori ke **Semua**, "
-                "atau matikan opsi *Ketat sesuai budget*."
+                "Tidak ada motor yang cocok dengan filter ini. Coba naikkan budget atau pilih kategori **Semua**."
             )
         else:
             st.markdown(
@@ -563,15 +509,15 @@ if page == "🔍 Cari Rekomendasi":
                 if st.session_state.open_cicilan == m["nama_motor"]:
                     with st.container(border=True):
                         st.markdown(f"#### 💳 Detail Cicilan — {m['nama_motor']}")
+                        default_dp_rp = int(round((m["harga_otr"] * 0.20) / 100_000) * 100_000)
                         dc_top1, dc_top2 = st.columns(2)
-                        dp_pilihan = dc_top1.slider(
-                            "Pilih DP (%)",
-                            min_value=10,
-                            max_value=50,
-                            value=int(st.session_state.dp_persen),
-                            step=5,
+                        raw_dp = dc_top1.text_input(
+                            "Masukkan DP (Rp)",
+                            value=f"{default_dp_rp:,}".replace(",", "."),
+                            placeholder="Contoh: 5.000.000",
                             key=f"dp_detail_{rank}_{m['nama_motor']}",
                         )
+                        dp_rp, ok_dp = parse_rupiah_input(raw_dp, default_dp_rp)
                         bunga_pilihan = dc_top2.number_input(
                             "Estimasi Bunga Flat/thn (%)",
                             min_value=6.0,
@@ -581,41 +527,46 @@ if page == "🔍 Cari Rekomendasi":
                             key=f"bunga_detail_{rank}_{m['nama_motor']}",
                         )
 
-                        dp_rp = m["harga_otr"] * (dp_pilihan / 100.0)
-                        pokok = m["harga_otr"] - dp_rp
-                        dm1, dm2, dm3 = st.columns(3)
-                        dm1.metric("Harga OTR", format_rupiah(m["harga_otr"]))
-                        dm2.metric(f"DP yang Perlu Disiapkan ({dp_pilihan}%)", format_rupiah(dp_rp))
-                        dm3.metric("Pokok Hutang", format_rupiah(pokok))
+                        if not ok_dp:
+                            st.error("Masukkan angka DP yang valid, contoh: `5.000.000`.")
+                        elif dp_rp >= m["harga_otr"]:
+                            st.warning("DP melebihi atau sama dengan harga OTR motor. Kurangi nominal DP.")
+                        else:
+                            pokok = m["harga_otr"] - dp_rp
+                            dp_pct_equiv = (dp_rp / m["harga_otr"]) * 100.0
+                            dm1, dm2, dm3 = st.columns(3)
+                            dm1.metric("Harga OTR", format_rupiah(m["harga_otr"]))
+                            dm2.metric("DP yang Dibayar", format_rupiah(dp_rp))
+                            dm3.metric("Pokok Hutang", format_rupiah(pokok))
 
-                        st.markdown("**Pilihan Angsuran per Tenor:**")
-                        tenor_rows = []
-                        for t in (11, 17, 23, 29, 35):
-                            sim_t = simulate_installment(
-                                m["harga_otr"],
-                                dp_persen=dp_pilihan,
-                                tenor_bulan=t,
-                                bunga_flat_tahunan=bunga_pilihan,
+                            st.markdown("**Pilihan Angsuran per Tenor:**")
+                            tenor_rows = []
+                            for t in (11, 17, 23, 29, 35):
+                                sim_t = simulate_installment(
+                                    m["harga_otr"],
+                                    dp_persen=dp_pct_equiv,
+                                    tenor_bulan=t,
+                                    bunga_flat_tahunan=bunga_pilihan,
+                                )
+                                tenor_rows.append(
+                                    {
+                                        "Tenor": f"{t} bulan",
+                                        "DP Dibayar": format_rupiah(sim_t["dp_rp"]),
+                                        "Cicilan / Bulan": format_rupiah(sim_t["angsuran_bulan"]),
+                                        "Total Bunga": format_rupiah(sim_t["total_bunga"]),
+                                        "Total Bayar": format_rupiah(sim_t["total_bayar"]),
+                                    }
+                                )
+                            st.dataframe(pd.DataFrame(tenor_rows), width="stretch", hide_index=True)
+                            st.caption(
+                                "*Simulasi menggunakan bunga flat estimasi. Nilai cicilan & DP riil dapat berbeda "
+                                "tergantung leasing, promo dealer, dan domisili.*"
                             )
-                            tenor_rows.append(
-                                {
-                                    "Tenor": f"{t} bulan",
-                                    "DP Dibayar": format_rupiah(sim_t["dp_rp"]),
-                                    "Cicilan / Bulan": format_rupiah(sim_t["angsuran_bulan"]),
-                                    "Total Bunga": format_rupiah(sim_t["total_bunga"]),
-                                    "Total Bayar": format_rupiah(sim_t["total_bayar"]),
-                                }
-                            )
-                        st.dataframe(pd.DataFrame(tenor_rows), width="stretch", hide_index=True)
-                        st.caption(
-                            "*Simulasi menggunakan bunga flat estimasi. Nilai cicilan & DP riil dapat berbeda "
-                            "tergantung leasing, promo dealer, dan domisili.*"
-                        )
 
-                st.markdown(f"**Alasan AI:** {m['alasan']}")
+                st.markdown(f"**Alasannya:** {m['alasan']}")
 
                 # Detail Dealer + Tombol Retain
-                with st.expander(f"📍 Dealer Resmi {m['brand']} Terdekat ({m['nama_motor']})"):
+                with st.expander(f"📍 Dealer Resmi {m['brand']} Terdekat"):
                     dc1, dc2 = st.columns([1.4, 1])
                     with dc1:
                         kota_filter = st.session_state.kota_banten
