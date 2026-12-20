@@ -260,19 +260,12 @@ if page == "🔍 Cari Rekomendasi":
     # LANGKAH 1: FILTER BUDGET AWAL
     # ------------------------------------------------------------------
     if st.session_state.step == 1:
-        st.subheader("Langkah 1 — Berapa budget maksimal kamu?")
-        st.caption(
-            "Masukkan harga langsung (contoh: **20.000.000** atau **25000000**). "
-            "Sistem fokus pada unit **motor baru resmi** di wilayah Banten agar harga, spesifikasi, "
-            "dan alamat dealer terjamin akurat."
-        )
-
         # Baris input sejajar: Budget + Domisili
         col_budget, col_domisili = st.columns([1.2, 1])
         with col_budget:
             default_text = f"{int(st.session_state.budget):,}".replace(",", ".")
             raw_budget = st.text_input(
-                "Masukkan Budget OTR (Rp)",
+                "Masukkan Budget",
                 value=default_text,
                 placeholder="Contoh: 20.000.000",
                 help="Boleh pakai titik pemisah ribuan (20.000.000) atau angka langsung (20000000).",
@@ -280,7 +273,6 @@ if page == "🔍 Cari Rekomendasi":
             budget_input, is_valid_budget = parse_rupiah_input(raw_budget, int(st.session_state.budget))
             if is_valid_budget:
                 st.session_state.budget = budget_input
-                st.caption(f"Terbaca: **{format_rupiah(budget_input)}**")
             else:
                 st.error("Masukkan angka harga yang valid, contoh: `20.000.000`.")
 
