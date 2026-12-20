@@ -510,7 +510,7 @@ if page == "🔍 Cari Rekomendasi":
                     with st.container(border=True):
                         st.markdown(f"#### 💳 Detail Cicilan — {m['nama_motor']}")
                         default_dp_rp = int(round((m["harga_otr"] * 0.20) / 100_000) * 100_000)
-                        dc_top1, dc_top2 = st.columns(2)
+                        dc_top1, _ = st.columns([1, 1.5])
                         raw_dp = dc_top1.text_input(
                             "Masukkan DP (Rp)",
                             value=f"{default_dp_rp:,}".replace(",", "."),
@@ -518,26 +518,16 @@ if page == "🔍 Cari Rekomendasi":
                             key=f"dp_detail_{rank}_{m['nama_motor']}",
                         )
                         dp_rp, ok_dp = parse_rupiah_input(raw_dp, default_dp_rp)
-                        bunga_pilihan = dc_top2.number_input(
-                            "Estimasi Bunga Flat/thn (%)",
-                            min_value=6.0,
-                            max_value=28.0,
-                            value=float(st.session_state.bunga_tahunan),
-                            step=0.5,
-                            key=f"bunga_detail_{rank}_{m['nama_motor']}",
-                        )
 
                         if not ok_dp:
                             st.error("Masukkan angka DP yang valid, contoh: `5.000.000`.")
                         elif dp_rp >= m["harga_otr"]:
                             st.warning("DP melebihi atau sama dengan harga OTR motor. Kurangi nominal DP.")
                         else:
-                            pokok = m["harga_otr"] - dp_rp
                             dp_pct_equiv = (dp_rp / m["harga_otr"]) * 100.0
-                            dm1, dm2, dm3 = st.columns(3)
+                            dm1, dm2 = st.columns(2)
                             dm1.metric("Harga OTR", format_rupiah(m["harga_otr"]))
                             dm2.metric("DP yang Dibayar", format_rupiah(dp_rp))
-                            dm3.metric("Pokok Hutang", format_rupiah(pokok))
 
                             st.markdown("**Pilihan Angsuran per Tenor:**")
                             tenor_rows = []
@@ -546,20 +536,18 @@ if page == "🔍 Cari Rekomendasi":
                                     m["harga_otr"],
                                     dp_persen=dp_pct_equiv,
                                     tenor_bulan=t,
-                                    bunga_flat_tahunan=bunga_pilihan,
+                                    bunga_flat_tahunan=float(st.session_state.bunga_tahunan),
                                 )
                                 tenor_rows.append(
                                     {
                                         "Tenor": f"{t} bulan",
                                         "DP Dibayar": format_rupiah(sim_t["dp_rp"]),
                                         "Cicilan / Bulan": format_rupiah(sim_t["angsuran_bulan"]),
-                                        "Total Bunga": format_rupiah(sim_t["total_bunga"]),
-                                        "Total Bayar": format_rupiah(sim_t["total_bayar"]),
                                     }
                                 )
                             st.dataframe(pd.DataFrame(tenor_rows), width="stretch", hide_index=True)
                             st.caption(
-                                "*Simulasi menggunakan bunga flat estimasi. Nilai cicilan & DP riil dapat berbeda "
+                                "*Simulasi angsuran bersifat estimasi. Nilai cicilan & DP riil dapat berbeda "
                                 "tergantung leasing, promo dealer, dan domisili.*"
                             )
 
