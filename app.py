@@ -19,8 +19,6 @@ from src.cbr_engine import recommend_motors
 from src.evaluate import run_evaluation
 from src.preprocessing import (
     DEALER_CSV,
-    HARI_KERJA_BULAN,
-    HARGA_BBM_DEFAULT,
     MOTOR_CSV,
     SKENARIO_CSV,
     filter_dealers,
@@ -172,8 +170,7 @@ DEFAULT_STATE = {
     "dp_persen": 20,
     "tenor_bulan": 23,
     "bunga_tahunan": 14.0,
-    "harga_bbm": HARGA_BBM_DEFAULT,
-    "hari_kerja": HARI_KERJA_BULAN,
+    "open_cicilan": "",
 }
 for k, v in DEFAULT_STATE.items():
     if k not in st.session_state:
@@ -193,7 +190,7 @@ def render_stepper(current_step: int) -> None:
     labels = [
         (1, "1. Filter Budget"),
         (2, "2. Pilih Kategori Gaya"),
-        (3, "3. Rekomendasi AI & Dealer"),
+        (3, "3. Rekomendasi"),
     ]
     html = []
     for num, label in labels:
@@ -333,14 +330,6 @@ if page == "🔍 Cari Rekomendasi":
     # LANGKAH 2: PILIH KATEGORI GAYA MOTOR
     # ------------------------------------------------------------------
     elif st.session_state.step == 2:
-        st.subheader(
-            f"Langkah 2 — Pilih Kategori Motor (Budget {format_rupiah(st.session_state.budget)})"
-        )
-        st.caption(
-            "Klik salah satu kategori di bawah. Semua unit adalah **motor baru resmi**; "
-            "untuk tampilan klasik/custom tersedia lini **Retro-Custom pabrikan** (Scoopy, Fazzio, Filano, Stylo, W175, XSR 155, Vespa)."
-        )
-
         budget_now = st.session_state.budget
         categories = [
             (
@@ -390,9 +379,7 @@ if page == "🔍 Cari Rekomendasi":
     # LANGKAH 3: REKOMENDASI AI + DETAIL + CICILAN + DEALER
     # ------------------------------------------------------------------
     else:
-        top_nav_l, top_nav_r = st.columns([3, 1])
-        with top_nav_l:
-            st.subheader("Langkah 3 — Hasil Rekomendasi AI (Fuzzy Logic + CBR)")
+        _, top_nav_r = st.columns([3, 1])
         with top_nav_r:
             c_back1, c_back2 = st.columns(2)
             if c_back1.button("← Kategori", width="stretch"):
@@ -469,9 +456,9 @@ if page == "🔍 Cari Rekomendasi":
                     value=st.session_state.strict_budget,
                 )
 
-        # Panel Simulasi Cicilan & BBM
-        with st.expander("💳 Atur Simulasi Angsuran (Kredit) & Asumsi Harga Bensin", expanded=False):
-            sc1, sc2, sc3, sc4, sc5 = st.columns(5)
+        # Panel Simulasi Cicilan
+        with st.expander("💳 Atur Simulasi Angsuran (Kredit)", expanded=False):
+            sc1, sc2, sc3 = st.columns(3)
             st.session_state.dp_persen = sc1.slider("DP (%)", 10, 50, int(st.session_state.dp_persen), 5)
             tenor_opts = [11, 17, 23, 29, 35]
             st.session_state.tenor_bulan = sc2.selectbox(
@@ -480,15 +467,9 @@ if page == "🔍 Cari Rekomendasi":
             st.session_state.bunga_tahunan = sc3.number_input(
                 "Bunga Flat/thn (%)", 6.0, 28.0, float(st.session_state.bunga_tahunan), 0.5
             )
-            st.session_state.harga_bbm = sc4.number_input(
-                "Harga BBM (Rp/L)", 8000, 18000, int(st.session_state.harga_bbm), 500
-            )
-            st.session_state.hari_kerja = sc5.number_input(
-                "Hari Kerja/bulan", 15, 30, int(st.session_state.hari_kerja), 1
-            )
             st.caption(
-                "*Angsuran dan biaya bensin merupakan estimasi simulasi (bunga flat). "
-                "Nominal riil mengikuti kebijakan leasing, promo DP, dan kondisi jalan.*"
+                "*Angsuran merupakan estimasi simulasi (bunga flat). "
+                "Nominal riil mengikuti kebijakan leasing & promo DP masing-masing.*"
             )
 
         # Jalankan Mesin AI (Improved: Fuzzy Logic + CBR)
@@ -538,17 +519,6 @@ if page == "🔍 Cari Rekomendasi":
             )
 
             for rank, m in enumerate(recs, start=1):
-                # Hitung ulang biaya bensin sesuai asumsi user saat ini
-                total_km_bln = st.session_state.jarak_km * st.session_state.hari_kerja
-                liter_bln = total_km_bln / m["konsumsi_bbm"]
-                biaya_bbm_bln = liter_bln * st.session_state.harga_bbm
-                cicilan = simulate_installment(
-                    m["harga_otr"],
-                    dp_persen=st.session_state.dp_persen,
-                    tenor_bulan=st.session_state.tenor_bulan,
-                    bunga_flat_tahunan=st.session_state.bunga_tahunan,
-                )
-
                 top_cls = "motor-card motor-card-top" if rank == 1 else "motor-card"
                 budget_tag_cls = "tag-ok" if m["masuk_budget"] else "tag-warn"
                 medal = "🥇" if rank == 1 else ("🥈" if rank == 2 else ("🥉" if rank == 3 else f"#{rank}"))
@@ -577,21 +547,75 @@ if page == "🔍 Cari Rekomendasi":
                     unsafe_allow_html=True,
                 )
 
-                mc1, mc2, mc3, mc4, mc5 = st.columns(5)
+                mc1, mc2, mc3, mc4 = st.columns(4)
                 mc1.metric("Harga OTR", format_rupiah(m["harga_otr"]))
-                mc2.metric("BBM / Bulan", format_rupiah(biaya_bbm_bln), f"{liter_bln:.1f} L/bln")
-                mc3.metric(
-                    f"Cicilan {st.session_state.tenor_bulan} bln",
-                    format_rupiah(cicilan["angsuran_bulan"]),
-                    f"DP {st.session_state.dp_persen}% ({format_rupiah(cicilan['dp_rp'])})",
-                )
-                mc4.metric("Mesin / Tangki", f"{int(m['cc'])} cc", f"Tangki {m['kapasitas_tangki']:.1f} L")
-                mc5.metric("Konsumsi BBM", f"{m['konsumsi_bbm']:.1f} km/L", f"Bobot {int(m['bobot_kg'])} kg")
+                with mc2:
+                    st.caption("Detail Cicilan")
+                    is_open = st.session_state.open_cicilan == m["nama_motor"]
+                    btn_label = "✖️ Tutup Detail" if is_open else "💳 Detail Cicilan"
+                    if st.button(btn_label, key=f"cicilan_btn_{rank}_{m['nama_motor']}", width="stretch"):
+                        st.session_state.open_cicilan = "" if is_open else m["nama_motor"]
+                        st.rerun()
+                mc3.metric("Mesin / Tangki", f"{int(m['cc'])} cc", f"Tangki {m['kapasitas_tangki']:.1f} L")
+                mc4.metric("Konsumsi BBM", f"{m['konsumsi_bbm']:.1f} km/L", f"Bobot {int(m['bobot_kg'])} kg")
+
+                # Panel Detail Cicilan langsung muncul saat tombol diklik
+                if st.session_state.open_cicilan == m["nama_motor"]:
+                    with st.container(border=True):
+                        st.markdown(f"#### 💳 Detail Cicilan — {m['nama_motor']}")
+                        dc_top1, dc_top2 = st.columns(2)
+                        dp_pilihan = dc_top1.slider(
+                            "Pilih DP (%)",
+                            min_value=10,
+                            max_value=50,
+                            value=int(st.session_state.dp_persen),
+                            step=5,
+                            key=f"dp_detail_{rank}_{m['nama_motor']}",
+                        )
+                        bunga_pilihan = dc_top2.number_input(
+                            "Estimasi Bunga Flat/thn (%)",
+                            min_value=6.0,
+                            max_value=28.0,
+                            value=float(st.session_state.bunga_tahunan),
+                            step=0.5,
+                            key=f"bunga_detail_{rank}_{m['nama_motor']}",
+                        )
+
+                        dp_rp = m["harga_otr"] * (dp_pilihan / 100.0)
+                        pokok = m["harga_otr"] - dp_rp
+                        dm1, dm2, dm3 = st.columns(3)
+                        dm1.metric("Harga OTR", format_rupiah(m["harga_otr"]))
+                        dm2.metric(f"DP yang Perlu Disiapkan ({dp_pilihan}%)", format_rupiah(dp_rp))
+                        dm3.metric("Pokok Hutang", format_rupiah(pokok))
+
+                        st.markdown("**Pilihan Angsuran per Tenor:**")
+                        tenor_rows = []
+                        for t in (11, 17, 23, 29, 35):
+                            sim_t = simulate_installment(
+                                m["harga_otr"],
+                                dp_persen=dp_pilihan,
+                                tenor_bulan=t,
+                                bunga_flat_tahunan=bunga_pilihan,
+                            )
+                            tenor_rows.append(
+                                {
+                                    "Tenor": f"{t} bulan",
+                                    "DP Dibayar": format_rupiah(sim_t["dp_rp"]),
+                                    "Cicilan / Bulan": format_rupiah(sim_t["angsuran_bulan"]),
+                                    "Total Bunga": format_rupiah(sim_t["total_bunga"]),
+                                    "Total Bayar": format_rupiah(sim_t["total_bayar"]),
+                                }
+                            )
+                        st.dataframe(pd.DataFrame(tenor_rows), width="stretch", hide_index=True)
+                        st.caption(
+                            "*Simulasi menggunakan bunga flat estimasi. Nilai cicilan & DP riil dapat berbeda "
+                            "tergantung leasing, promo dealer, dan domisili.*"
+                        )
 
                 st.markdown(f"**Alasan AI:** {m['alasan']}")
 
-                # Detail Dealer + Simulasi + Tombol Retain
-                with st.expander(f"📍 Dealer Resmi {m['brand']} Terdekat & Detail Cicilan ({m['nama_motor']})"):
+                # Detail Dealer + Tombol Retain
+                with st.expander(f"📍 Dealer Resmi {m['brand']} Terdekat ({m['nama_motor']})"):
                     dc1, dc2 = st.columns([1.4, 1])
                     with dc1:
                         kota_filter = st.session_state.kota_banten
@@ -615,12 +639,9 @@ if page == "🔍 Cari Rekomendasi":
                         st.link_button(f"🔎 Cari Semua Dealer {m['brand']} di {query_kota}", gmaps_url)
 
                     with dc2:
-                        st.markdown("**Rincian Simulasi Angsuran**")
-                        st.write(f"- Harga OTR: **{format_rupiah(cicilan['harga_otr'])}**")
-                        st.write(f"- Uang Muka ({st.session_state.dp_persen}%): **{format_rupiah(cicilan['dp_rp'])}**")
-                        st.write(f"- Pokok Hutang: **{format_rupiah(cicilan['pokok_hutang'])}**")
-                        st.write(f"- Estimasi Bunga ({st.session_state.bunga_tahunan}% flat/thn): **{format_rupiah(cicilan['total_bunga'])}**")
-                        st.write(f"- **Angsuran/Bulan ({st.session_state.tenor_bulan}x): {format_rupiah(cicilan['angsuran_bulan'])}**")
+                        st.markdown("**Ringkasan Sumber Data**")
+                        st.write(f"- Brand: **{m['brand']}**")
+                        st.write(f"- Kategori: **{m['kategori']} • {m['tipe']}**")
                         st.caption(f"Sumber harga: {m['sumber_referensi']}")
 
                         st.write("")
