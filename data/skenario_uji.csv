@@ -1,0 +1,26 @@
+id_skenario,deskripsi_kasus,budget,jarak_km_hari,prioritas,kategori_pref,brand_pref,motor_ideal
+U01,Mahasiswa Serang cari matic paling irit dan murah,20000000,15,Irit BBM,Harian,Semua,Honda BeAT CBS
+U02,Karyawan pabrik Cilegon butuh bebek super irit,21000000,25,Irit BBM,Harian,Semua,Honda Revo X
+U03,Komuter Pamulang-BSD budget 25 jt butuh nyaman dan irit,25000000,30,Irit BBM,Harian,Semua,Honda Vario 125 CBS
+U04,Pekerja Tangerang-Jakarta PP 45 km butuh skutik maxi nyaman,36000000,45,Nyaman Jarak Jauh,Harian,Semua,Honda PCX 160 CBS
+U05,Penggemar Yamaha komuter jarak jauh budget 35 jt,35000000,40,Nyaman Jarak Jauh,Harian,Yamaha,Yamaha NMAX Neo
+U06,Anak muda Tangerang cari motor matic retro hemat,24000000,15,Irit BBM,Retro-Custom,Semua,Yamaha Fazzio Hybrid Neo
+U07,Pengguna Serang ingin tampilan klasik siap custom,38000000,20,Performa,Retro-Custom,Semua,Kawasaki W175 ABS
+U08,Pekerja BSD ingin retro modern bertenaga buat touring ringan,42000000,35,Performa,Retro-Custom,Semua,Yamaha XSR 155 Standard
+U09,Fans Honda cari skutik retro buat kuliah dan ngopi,25000000,12,Irit BBM,Retro-Custom,Honda,Honda Scoopy Prestige
+U10,Penggemar gaya Eropa cari skuter klasik ikonik,46000000,10,Seimbang,Retro-Custom,Vespa,Vespa LX 125 i-get
+U11,Kurir lokal Tangerang butuh matic tangki lega dan awet,21500000,35,Irit BBM,Harian,Suzuki,Suzuki Address FI
+U12,Pekerja Cilegon suka matic sporty buat harian,30000000,25,Performa,Sport-Trail,Yamaha,Yamaha Aerox 155 Standard
+U13,Hobi jalan berbatu di Lebak/Pandeglang budget 35 jt,35000000,20,Performa,Sport-Trail,Kawasaki,Kawasaki KLX 150 S
+U14,Komuter lintas kota butuh naked sport irit tangki besar,36000000,40,Nyaman Jarak Jauh,Sport-Trail,Honda,Honda CB150R Streetfire
+U15,Pengendara Tangerang butuh skutik adventure tangguh,39000000,38,Nyaman Jarak Jauh,Sport-Trail,Honda,Honda ADV 160 CBS
+U16,Karyawan harian Serang-Ciruas butuh bebek 125cc tangguh,23000000,28,Irit BBM,Harian,Honda,Honda Supra X 125 CW
+U17,Pekerja Pandeglang butuh skutik retro 160cc modern,31000000,22,Seimbang,Retro-Custom,Honda,Honda Stylo 160 CBS
+U18,Pegawai Balaraja cari matic 125cc budget di bawah 20 jt,19500000,18,Seimbang,Harian,Yamaha,Yamaha Mio M3 125
+U19,Mahasiswa Rangkasbitung butuh matic dek rata 155cc nyaman,28500000,30,Nyaman Jarak Jauh,Harian,Yamaha,Yamaha Lexi LX 155 Standard
+U20,Pekerja BSD cari skutik mewah 125cc dek lega dan irit,28000000,25,Irit BBM,Harian,Suzuki,Suzuki Burgman Street 125EX
+U21,Penggemar kecepatan Cilegon butuh motor sport fairing 150cc,41000000,20,Performa,Sport-Trail,Honda,Honda CBR150R Standard
+U22,Eksekutif muda Tangsel cari skutik touring 250cc premium,70000000,50,Nyaman Jarak Jauh,Harian,Yamaha,Yamaha XMAX 250 Connected
+U23,Pekerja Cikande butuh ayago responsif harga di bawah 30 jt,29500000,22,Performa,Sport-Trail,Suzuki,Suzuki Satria F150
+U24,Kolektor Bintaro ingin Vespa 150cc klasik elegan,56000000,12,Seimbang,Retro-Custom,Vespa,Vespa Primavera i-get ABS
+U25,Pecinta sport 2 silinder Serang budget 72 jt,72000000,25,Performa,Sport-Trail,Kawasaki,Kawasaki Ninja 250 Standard
