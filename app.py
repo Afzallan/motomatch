@@ -18,7 +18,6 @@ import pandas as pd
 import streamlit as st
 
 from src.cbr_engine import recommend_motors
-from src.evaluate import run_evaluation
 from src.preprocessing import (
     DEALER_CSV,
     MOTOR_CSV,
@@ -636,9 +635,7 @@ with st.sidebar:
         "Pilih halaman:",
         [
             "🔍 Cari Rekomendasi",
-            "🏪 Direktori Dealer Banten",
-            "📊 Evaluasi Model (Tugas 04)",
-            "📂 Dataset & Responsible AI",
+            "📂 Dataset",
         ],
         label_visibility="collapsed",
     )
@@ -646,7 +643,6 @@ with st.sidebar:
     st.markdown("### Ringkasan Data")
     st.metric("Motor Baru Resmi", f"{SUMMARY['total_motor']} unit")
     st.metric("Dealer Resmi Banten", f"{SUMMARY['total_dealer']} lokasi")
-    st.metric("Skenario Uji AI", f"{SUMMARY['total_skenario']} kasus")
     st.divider()
     if page == "🔍 Cari Rekomendasi":
         st.caption(f"Langkah aktif: **{st.session_state.step} / 3**")
@@ -1013,129 +1009,14 @@ if page == "🔍 Cari Rekomendasi":
 
 
 # ==============================================================================
-# HALAMAN 2: DIREKTORI DEALER RESMI BANTEN (84 LOKASI)
-# ==============================================================================
-elif page == "🏪 Direktori Dealer Banten":
-    apply_screen_background(1)
-    st.title("🏪 Direktori Dealer Resmi Motor se-Banten")
-    st.caption(
-        f"Mencakup **{SUMMARY['total_dealer']} lokasi** dari seluruh 8 kota/kabupaten di Banten "
-        "(Honda, Yamaha, Suzuki, Kawasaki, dan Motoplex Vespa/Piaggio)."
-    )
-
-    fc1, fc2, fc3 = st.columns([1, 1, 1.5])
-    brand_d = fc1.selectbox("Filter Brand", ["Semua"] + sorted({d["brand"] for d in DEALERS}))
-    kota_d = fc2.selectbox("Filter Kota/Kabupaten", ["Semua"] + sorted({d["kota"] for d in DEALERS}))
-    search_d = fc3.text_input("Cari nama dealer / jalan", placeholder="Contoh: BSD, Ciputat, Cilegon...")
-
-    filtered_d = filter_dealers(DEALERS, brand=brand_d, kota=kota_d)
-    if search_d.strip():
-        q = search_d.strip().lower()
-        filtered_d = [
-            d
-            for d in filtered_d
-            if q in d["nama_dealer"].lower() or q in d["alamat"].lower() or q in d["kota"].lower()
-        ]
-
-    st.metric("Dealer Ditemukan", f"{len(filtered_d)} lokasi")
-
-    df_dealer = pd.DataFrame(filtered_d)
-    if not df_dealer.empty:
-        st.dataframe(
-            df_dealer,
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "nama_dealer": "Nama Dealer",
-                "brand": "Brand",
-                "kota": "Kota/Kabupaten",
-                "alamat": "Alamat Lengkap",
-                "kategori_dealer": "Tipe Layanan",
-                "link_maps": st.column_config.LinkColumn("Peta", display_text="Buka Maps 📍"),
-            },
-        )
-        c1, c2 = st.columns(2)
-        with c1:
-            st.markdown("#### Distribusi Dealer per Brand")
-            st.bar_chart(pd.Series(SUMMARY["dealer_by_brand"]), color="#2563eb")
-        with c2:
-            st.markdown("#### Distribusi Dealer per Kota/Kabupaten")
-            st.bar_chart(pd.Series(SUMMARY["dealer_by_kota"]), color="#0ea5e9")
-    else:
-        st.info("Tidak ada dealer yang cocok dengan filter pencarian.")
-
-
-# ==============================================================================
-# HALAMAN 3: EVALUASI MODEL (TUGAS 04: BASELINE VS IMPROVED)
-# ==============================================================================
-elif page == "📊 Evaluasi Model (Tugas 04)":
-    apply_screen_background(1)
-    st.title("📊 Evaluasi Model AI — Baseline vs Improved")
-    st.caption(
-        f"Pengujian otomatis pada **{len(SCENARIOS)} skenario pengguna wilayah Banten** (`data/skenario_uji.csv`)."
-    )
-
-    eval_res = run_evaluation(save_files=False)
-    base = eval_res["baseline"]
-    imp = eval_res["improved"]
-    delta = eval_res["delta"]
-
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Top-1 Accuracy", f"{imp['top1_accuracy']:.1f}%", f"{delta['top1_accuracy']:+.1f}% vs Baseline")
-    m2.metric("Hit Rate@3", f"{imp['hit_rate_at_3']:.1f}%", f"{delta['hit_rate_at_3']:+.1f}% vs Baseline")
-    m3.metric("Hit Rate@5", f"{imp['hit_rate_at_5']:.1f}%", f"{delta['hit_rate_at_5']:+.1f}% vs Baseline")
-    m4.metric("MRR", f"{imp['mrr']:.4f}", f"{delta['mrr']:+.4f} vs Baseline")
-
-    st.markdown("### Grafik Perbandingan Metrik")
-    comp_df = pd.DataFrame(
-        {
-            "Baseline (CBR Statis)": [
-                base["top1_accuracy"],
-                base["hit_rate_at_3"],
-                base["hit_rate_at_5"],
-                base["kesesuaian_budget_top3"],
-                round(base["mrr"] * 100, 1),
-            ],
-            "Improved (Fuzzy + CBR)": [
-                imp["top1_accuracy"],
-                imp["hit_rate_at_3"],
-                imp["hit_rate_at_5"],
-                imp["kesesuaian_budget_top3"],
-                round(imp["mrr"] * 100, 1),
-            ],
-        },
-        index=[
-            "Top-1 Accuracy (%)",
-            "Hit Rate@3 (%)",
-            "Hit Rate@5 (%)",
-            "Budget Match@3 (%)",
-            "MRR (x100)",
-        ],
-    )
-    st.bar_chart(comp_df, color=["#94a3b8", "#2563eb"])
-
-    st.markdown("### Tabel Ringkasan")
-    st.dataframe(comp_df.reset_index().rename(columns={"index": "Metrik"}), width="stretch", hide_index=True)
-
-    st.info(
-        "**Analisis Kesalahan (Error Analysis) untuk Presentasi:**\n"
-        "- Model **Improved (Fuzzy + CBR)** meningkatkan **Top-1 Accuracy (+8,0%)**, **Hit Rate@3 (100%)**, dan **MRR (+0,0666)** karena bobot otomatis menyesuaikan jarak kerja & prioritas pengguna.\n"
-        "- Nilai *Budget Match@3* sedikit turun karena beberapa brand spesifik (Kawasaki/Vespa/Suzuki) hanya memiliki 1–2 unit di bawah budget pada skenario tertentu, sehingga slot ke-3 diisi unit terdekat dengan toleransi lembut Fuzzy (+12%)."
-    )
-
-    st.markdown("### Detail Hasil 25 Skenario Uji")
-    st.dataframe(pd.DataFrame(eval_res["rows"]), width="stretch", hide_index=True)
-
-
-# ==============================================================================
-# HALAMAN 4: DATASET & RESPONSIBLE AI (TUGAS 02 & 05)
+# HALAMAN 2: DATASET
 # ==============================================================================
 else:
     apply_screen_background(1)
-    st.title("📂 Dataset, Sumber Data & Responsible AI")
+    st.title("📂 Dataset")
 
     tab1, tab2, tab3, tab4 = st.tabs(
-        ["Data Motor (61)", "Data Dealer (84)", "Skenario Uji (25)", "Responsible AI (Tugas 05)"]
+        ["Data Motor (61)", "Data Dealer (84)", "Skenario Uji (25)", "Responsible AI"]
     )
     with tab1:
         df_m = pd.DataFrame(MOTORS)
