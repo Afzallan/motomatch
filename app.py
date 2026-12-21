@@ -53,17 +53,20 @@ CUSTOM_CSS = """
         background-color: #f8fafc;
         color: #0f172a;
     }
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"],
+    [data-testid="stMainBlockContainer"],
     header[data-testid="stHeader"] {
         background: transparent !important;
     }
     section[data-testid="stSidebar"] {
-        background: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.88);
         backdrop-filter: blur(8px);
         border-right: 2px solid #e2e8f0;
         box-shadow: 4px 0 18px rgba(15, 23, 42, 0.04);
     }
     div[data-testid="stVerticalBlockBorderWrapper"] {
-        background: rgba(255, 255, 255, 0.95);
+        background: rgba(255, 255, 255, 0.90);
         backdrop-filter: blur(6px);
         border: 1px solid #cbd5e1 !important;
         border-radius: 16px !important;
@@ -443,11 +446,11 @@ _SPORTY_DYNAMIC_CSS = ""
 if _BG_SPORTY_URI:
     _SPORTY_DYNAMIC_CSS += f"""
     .stApp {{
-        background-image: url("{_BG_SPORTY_URI}");
-        background-size: cover;
-        background-position: center;
-        background-attachment: fixed;
-        background-repeat: no-repeat;
+        background-image: url("{_BG_SPORTY_URI}") !important;
+        background-size: cover !important;
+        background-position: center !important;
+        background-attachment: fixed !important;
+        background-repeat: no-repeat !important;
     }}
     """
 if _HERO_SPORTY_URI:
@@ -524,54 +527,45 @@ def render_stepper(current_step: int) -> None:
             cls = "step-pill step-idle"
             prefix = ""
         pills.append(f'<span class="{cls}"><span>{prefix}{label}</span></span>')
-    st.markdown(f'<div class="stepper-wrap">{"".join(pills)}</div>', unsafe_allow_html=True)
+    st.html(f'<div class="stepper-wrap">{"".join(pills)}</div>')
 
 
 def render_hero(step: int) -> None:
     if step == 1:
-        st.markdown(
-            """
-            <div class="hero-base hero-step1">
-                <div>
-                    <div class="hero-badge"><span>UAS KECERDASAN ARTIFISIAL 2026 • FUZZY LOGIC + CBR</span></div>
-                    <div class="hero-title">🏍️ MotoMatch</div>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        st.html(
+            '<div class="hero-base hero-step1">'
+            '<div>'
+            '<div class="hero-badge"><span>UAS KECERDASAN ARTIFISIAL 2026 • FUZZY LOGIC + CBR</span></div>'
+            '<div class="hero-title">🏍️ MotoMatch</div>'
+            '</div>'
+            '</div>'
         )
     elif step == 2:
-        st.markdown(
-            f"""
-            <div class="hero-base hero-step2">
-                <div>
-                    <div class="hero-badge hero-badge-orange"><span>PILIH GAYA BERKENDARA</span></div>
-                    <div class="hero-title">🏍️ MotoMatch</div>
-                </div>
-                <div class="hero-chips">
-                    <span class="hero-chip">💰 Budget: {format_rupiah(st.session_state.budget)}</span>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        st.html(
+            f'<div class="hero-base hero-step2">'
+            f'<div>'
+            f'<div class="hero-badge hero-badge-orange"><span>PILIH GAYA BERKENDARA</span></div>'
+            f'<div class="hero-title">🏍️ MotoMatch</div>'
+            f'</div>'
+            f'<div class="hero-chips">'
+            f'<span class="hero-chip">💰 Budget: {format_rupiah(st.session_state.budget)}</span>'
+            f'</div>'
+            f'</div>'
         )
     else:
         kat_label = CATEGORY_META.get(st.session_state.kategori, CATEGORY_META["Semua"])["title"]
-        st.markdown(
-            f"""
-            <div class="hero-base hero-step3">
-                <div>
-                    <div class="hero-badge hero-badge-red"><span>HASIL PENCOCOKAN</span></div>
-                    <div class="hero-title">🏍️ MotoMatch</div>
-                </div>
-                <div class="hero-chips">
-                    <span class="hero-chip">💰 {format_rupiah(st.session_state.budget)}</span>
-                    <span class="hero-chip">🎨 {kat_label}</span>
-                    <span class="hero-chip">📍 {st.session_state.kota_banten}</span>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        st.html(
+            f'<div class="hero-base hero-step3">'
+            f'<div>'
+            f'<div class="hero-badge hero-badge-red"><span>HASIL PENCOCOKAN</span></div>'
+            f'<div class="hero-title">🏍️ MotoMatch</div>'
+            f'</div>'
+            f'<div class="hero-chips">'
+            f'<span class="hero-chip">💰 {format_rupiah(st.session_state.budget)}</span>'
+            f'<span class="hero-chip">🎨 {kat_label}</span>'
+            f'<span class="hero-chip">📍 {st.session_state.kota_banten}</span>'
+            f'</div>'
+            f'</div>'
         )
 
 
@@ -585,19 +579,19 @@ def render_category_card_html(cat_key: str, count_in: int, count_total: int) -> 
             f'<div style="width:100%; height:100%; display:flex; align-items:center; '
             f'justify-content:center; font-size:3rem; background:{meta["color"]}18;">{meta["icon"]}</div>'
         )
-    return f"""
-    <div class="cat-card" style="border-top: 4px solid {meta['color']};">
-        <div class="cat-img-wrap">
-            {media_html}
-            <span class="cat-badge-overlay" style="background:{meta['color']};">{meta['badge']}</span>
-            <span class="cat-count-overlay">{count_in} masuk budget • {count_total} total</span>
-        </div>
-        <div class="cat-body">
-            <div class="cat-title">{meta['icon']} {meta['title']}</div>
-            <p class="cat-desc">{meta['desc']}</p>
-        </div>
-    </div>
-    """
+    return (
+        f'<div class="cat-card" style="border-top: 4px solid {meta["color"]};">'
+        f'<div class="cat-img-wrap">'
+        f'{media_html}'
+        f'<span class="cat-badge-overlay" style="background:{meta["color"]};">{meta["badge"]}</span>'
+        f'<span class="cat-count-overlay">{count_in} masuk budget • {count_total} total</span>'
+        f'</div>'
+        f'<div class="cat-body">'
+        f'<div class="cat-title">{meta["icon"]} {meta["title"]}</div>'
+        f'<p class="cat-desc">{meta["desc"]}</p>'
+        f'</div>'
+        f'</div>'
+    )
 
 
 # ==============================================================================
@@ -672,24 +666,18 @@ if page == "🔍 Cari Rekomendasi":
         st.write("")
         k1, k2 = st.columns(2)
         with k1:
-            st.markdown(
-                f"""
-                <div class="kpi-card">
-                    <div class="kpi-label">Motor Masuk Budget</div>
-                    <div class="kpi-value">{len(in_budget)} unit</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            st.html(
+                f'<div class="kpi-card">'
+                f'<div class="kpi-label">Motor Masuk Budget</div>'
+                f'<div class="kpi-value">{len(in_budget)} unit</div>'
+                f'</div>'
             )
         with k2:
-            st.markdown(
-                f"""
-                <div class="kpi-card kpi-card-green">
-                    <div class="kpi-label">Brand Tersedia</div>
-                    <div class="kpi-value">{len(brands_avail)} / 5</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            st.html(
+                f'<div class="kpi-card kpi-card-green">'
+                f'<div class="kpi-label">Brand Tersedia</div>'
+                f'<div class="kpi-value">{len(brands_avail)} / 5</div>'
+                f'</div>'
             )
 
         if in_budget:
@@ -741,10 +729,7 @@ if page == "🔍 Cari Rekomendasi":
                 )
                 count_total = len(filter_motors(MOTORS, kategori=cat_key))
                 with cols[offset]:
-                    st.markdown(
-                        render_category_card_html(cat_key, count_in, count_total),
-                        unsafe_allow_html=True,
-                    )
+                    st.html(render_category_card_html(cat_key, count_in, count_total))
                     if st.button(
                         f"Pilih {meta['title']} →",
                         key=f"cat_{cat_key}",
@@ -857,44 +842,32 @@ if page == "🔍 Cari Rekomendasi":
                 top_cls = "motor-card motor-card-top" if rank == 1 else "motor-card"
                 budget_tag_cls = "tag-ok" if m["masuk_budget"] else "tag-warn"
                 medal = "🥇" if rank == 1 else ("🥈" if rank == 2 else ("🥉" if rank == 3 else f"#{rank}"))
-
-                # Thumbnail kecil sesuai kategori motor
-                thumb_meta = CATEGORY_META.get(m["kategori"], CATEGORY_META["Semua"])
-                thumb_uri = load_image_data_uri(thumb_meta["image"])
-                thumb_html = (
-                    f'<img class="motor-thumb" src="{thumb_uri}" alt="{m["kategori"]}"/>'
-                    if thumb_uri
-                    else ""
-                )
                 bar_pct = max(0, min(100, m["skor_persen"]))
 
-                st.markdown(
-                    f"""
-                    <div class="{top_cls}">
-                        <div class="motor-flex">
-                            <div class="motor-left">
-                                {thumb_html}
-                                <div>
-                                    <div class="motor-name">{medal} {m['nama_motor']}</div>
-                                    <span class="tag tag-info">{m['brand']}</span>
-                                    <span class="tag">{m['kategori']} • {m['tipe']}</span>
-                                    <span class="tag {budget_tag_cls}">{m['status_budget']}</span>
-                                    <span class="tag">{m['label_bbm']}</span>
-                                    <span class="tag">{m['label_nyaman']}</span>
-                                </div>
-                            </div>
-                            <div class="score-box">
-                                <div class="score-big">{m['skor_persen']:.1f}%</div>
-                                <div class="score-caption">Skor Kecocokan</div>
-                                <div class="score-track">
-                                    <div class="score-fill" style="width:{bar_pct:.1f}%;"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
+                card_html = (
+                    f'<div class="{top_cls}">'
+                    f'<div class="motor-flex">'
+                    f'<div class="motor-left">'
+                    f'<div>'
+                    f'<div class="motor-name">{medal} {m["nama_motor"]}</div>'
+                    f'<span class="tag tag-info">{m["brand"]}</span>'
+                    f'<span class="tag">{m["kategori"]} • {m["tipe"]}</span>'
+                    f'<span class="tag {budget_tag_cls}">{m["status_budget"]}</span>'
+                    f'<span class="tag">{m["label_bbm"]}</span>'
+                    f'<span class="tag">{m["label_nyaman"]}</span>'
+                    f'</div>'
+                    f'</div>'
+                    f'<div class="score-box">'
+                    f'<div class="score-big">{m["skor_persen"]:.1f}%</div>'
+                    f'<div class="score-caption">Skor Kecocokan</div>'
+                    f'<div class="score-track">'
+                    f'<div class="score-fill" style="width:{bar_pct:.1f}%;"></div>'
+                    f'</div>'
+                    f'</div>'
+                    f'</div>'
+                    f'</div>'
                 )
+                st.html(card_html)
 
                 mc1, mc2, mc3, mc4 = st.columns(4)
                 mc1.metric("Harga OTR", format_rupiah(m["harga_otr"]))
@@ -954,10 +927,7 @@ if page == "🔍 Cari Rekomendasi":
                                 "tergantung leasing, promo dealer, dan domisili.*"
                             )
 
-                st.markdown(
-                    f'<div class="reason-box"><b>Alasannya:</b> {m["alasan"]}</div>',
-                    unsafe_allow_html=True,
-                )
+                st.html(f'<div class="reason-box"><b>Alasannya:</b> {m["alasan"]}</div>')
 
                 # Detail Dealer + Tombol Retain
                 with st.expander(f"📍 Dealer Resmi {m['brand']} Terdekat"):
