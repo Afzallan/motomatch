@@ -86,70 +86,74 @@ CUSTOM_CSS = """
         box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
     }
 
-    /* ---------------- HERO SPORTY BERBEDA PER LAYAR ---------------- */
-    .hero-base {
+    /* ---------------- HERO KONSISTEN + TOMBOL LOGO KLIK ---------------- */
+    .st-key-hero_bar {
         position: relative;
         border-radius: 18px;
-        padding: 1.45rem 1.85rem;
-        margin-bottom: 1.1rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 16px;
-        flex-wrap: wrap;
+        padding: 1.05rem 1.5rem;
+        margin-bottom: 1.05rem;
         overflow: hidden;
         color: #ffffff;
-        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
-    }
-    .hero-step1 {
-        background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 70%, #2563eb 100%);
+        background: linear-gradient(120deg, #0f172a 0%, #1e293b 65%, #1d4ed8 100%);
+        border: 1px solid #334155;
         border-left: 6px solid #38bdf8;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
     }
-    .hero-step2 {
-        background: linear-gradient(120deg, #0f172a 0%, #312e81 65%, #ea580c 100%);
-        border-left: 6px solid #fb923c;
+    .st-key-hero_bar [data-testid="stButton"] button {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0.1rem 0.25rem 0.1rem 0 !important;
+        color: #ffffff !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        min-height: auto !important;
+        transition: opacity 0.15s ease, transform 0.15s ease !important;
     }
-    .hero-step3 {
-        background: linear-gradient(120deg, #0f172a 0%, #1e293b 62%, #dc2626 100%);
-        border-left: 6px solid #ef4444;
+    .st-key-hero_bar [data-testid="stButton"] button p {
+        color: #ffffff !important;
+        font-size: 1.95rem !important;
+        font-weight: 900 !important;
+        font-style: italic !important;
+        letter-spacing: 0.01em !important;
+        line-height: 1.15 !important;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+        margin: 0 !important;
+    }
+    .st-key-hero_bar [data-testid="stButton"] button:hover {
+        opacity: 0.88 !important;
+        transform: translateX(2px) !important;
+        background: transparent !important;
+    }
+    .st-key-hero_bar [data-testid="stButton"] button:focus {
+        box-shadow: none !important;
+        outline: none !important;
     }
     .hero-badge {
         display: inline-block;
-        background: #2563eb;
-        color: #ffffff;
+        background: rgba(56, 189, 248, 0.22);
+        color: #e0f2fe;
+        border: 1px solid rgba(56, 189, 248, 0.45);
         border-radius: 4px;
-        padding: 0.22rem 0.85rem;
-        font-size: 0.72rem;
+        padding: 0.16rem 0.72rem;
+        font-size: 0.69rem;
         font-weight: 800;
         letter-spacing: 0.06em;
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.15rem;
         transform: skewX(-10deg);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
     }
     .hero-badge span {
         display: inline-block;
         transform: skewX(10deg);
     }
-    .hero-badge-orange {
-        background: #ea580c;
-    }
-    .hero-badge-red {
-        background: #dc2626;
-    }
-    .hero-title {
-        color: #ffffff;
-        font-size: 2rem;
-        font-weight: 900;
-        font-style: italic;
-        letter-spacing: 0.01em;
-        margin: 0;
-        line-height: 1.15;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-    }
-    .hero-chips {
+    .hero-chips-wrap {
         display: flex;
+        justify-content: flex-end;
+        align-items: center;
         gap: 8px;
         flex-wrap: wrap;
+        height: 100%;
+        padding-top: 0.5rem;
     }
     .hero-chip {
         background: rgba(15, 23, 42, 0.62);
@@ -157,8 +161,8 @@ CUSTOM_CSS = """
         border: 1px solid rgba(255, 255, 255, 0.28);
         backdrop-filter: blur(4px);
         border-radius: 999px;
-        padding: 0.32rem 0.85rem;
-        font-size: 0.79rem;
+        padding: 0.3rem 0.82rem;
+        font-size: 0.78rem;
         font-weight: 700;
     }
 
@@ -430,49 +434,83 @@ CATEGORY_META = {
 # ==============================================================================
 @st.cache_data
 def load_image_data_uri(filename: str) -> str:
-    """Membaca file gambar di folder assets/ menjadi data URI base64 agar rapi & cepat."""
-    path = ASSETS_DIR / filename
-    if not path.exists():
-        return ""
-    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
-    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
-    return f"data:{mime};base64,{b64}"
+    """Membaca file gambar di folder assets/ (atau root proyek sebagai fallback) menjadi base64."""
+    for candidate in (ASSETS_DIR / filename, BASE_DIR / filename):
+        if candidate.exists():
+            mime = "image/png" if candidate.suffix.lower() == ".png" else "image/jpeg"
+            b64 = base64.b64encode(candidate.read_bytes()).decode("ascii")
+            return f"data:{mime};base64,{b64}"
+    return ""
 
 
-# Inject background motorsport sporty & banner hero carbon ke seluruh layar
+# Asset gambar (opsional, tetap punya background CSS sporty keren walau file belum ter-upload)
 _BG_SPORTY_URI = load_image_data_uri("bg_sporty.jpg")
 _HERO_SPORTY_URI = load_image_data_uri("hero_sporty.jpg")
-_SPORTY_DYNAMIC_CSS = ""
-if _BG_SPORTY_URI:
-    _SPORTY_DYNAMIC_CSS += f"""
-    .stApp {{
-        background-image: url("{_BG_SPORTY_URI}") !important;
-        background-size: cover !important;
-        background-position: center !important;
-        background-attachment: fixed !important;
-        background-repeat: no-repeat !important;
-    }}
-    """
+
 if _HERO_SPORTY_URI:
-    _SPORTY_DYNAMIC_CSS += f"""
-    .hero-step1 {{
-        background-image: linear-gradient(100deg, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.58) 60%, rgba(37,99,235,0.28) 100%), url("{_HERO_SPORTY_URI}");
-        background-size: cover;
-        background-position: center right;
-    }}
-    .hero-step2 {{
-        background-image: linear-gradient(100deg, rgba(15,23,42,0.88) 0%, rgba(49,46,129,0.58) 58%, rgba(234,88,12,0.32) 100%), url("{_HERO_SPORTY_URI}");
-        background-size: cover;
-        background-position: center right;
-    }}
-    .hero-step3 {{
-        background-image: linear-gradient(100deg, rgba(15,23,42,0.92) 0%, rgba(30,41,59,0.62) 55%, rgba(220,38,38,0.34) 100%), url("{_HERO_SPORTY_URI}");
-        background-size: cover;
-        background-position: center right;
-    }}
-    """
-if _SPORTY_DYNAMIC_CSS:
-    st.markdown(f"<style>{_SPORTY_DYNAMIC_CSS}</style>", unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <style>
+        .st-key-hero_bar {{
+            background-image: linear-gradient(100deg, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.68) 60%, rgba(37,99,235,0.34) 100%), url("{_HERO_SPORTY_URI}") !important;
+            background-size: cover !important;
+            background-position: center right !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def apply_screen_background(step: int) -> None:
+    """Menerapkan background sporty yang BERBEDA pada tiap layar (tetap terlihat walau tanpa file gambar)."""
+    # Pola garis balap diagonal & grid halus bawaan CSS (selalu jalan 100% tanpa dependensi file)
+    if step == 1:
+        tint_a = "rgba(37, 99, 235, 0.10)"
+        tint_b = "rgba(14, 165, 233, 0.08)"
+        stripe_a = "rgba(37, 99, 235, 0.07)"
+        stripe_b = "rgba(239, 68, 68, 0.05)"
+        base_grad = "linear-gradient(135deg, #f8fbff 0%, #eef5ff 50%, #f1f5f9 100%)"
+    elif step == 2:
+        tint_a = "rgba(234, 88, 12, 0.10)"
+        tint_b = "rgba(124, 58, 237, 0.09)"
+        stripe_a = "rgba(234, 88, 12, 0.07)"
+        stripe_b = "rgba(15, 23, 42, 0.04)"
+        base_grad = "linear-gradient(135deg, #fffaf5 0%, #f5f3ff 52%, #f8fafc 100%)"
+    else:
+        tint_a = "rgba(220, 38, 38, 0.09)"
+        tint_b = "rgba(37, 99, 235, 0.11)"
+        stripe_a = "rgba(15, 23, 42, 0.05)"
+        stripe_b = "rgba(220, 38, 38, 0.06)"
+        base_grad = "linear-gradient(135deg, #f1f5f9 0%, #eef2ff 50%, #fef2f2 100%)"
+
+    layers = [
+        f"radial-gradient(circle at 92% 10%, {tint_a} 0%, transparent 42%)",
+        f"radial-gradient(circle at 8% 88%, {tint_b} 0%, transparent 44%)",
+        f"repeating-linear-gradient(-45deg, {stripe_a} 0px, {stripe_a} 2px, transparent 2px, transparent 28px)",
+        f"repeating-linear-gradient(-45deg, transparent 0px, transparent 140px, {stripe_b} 140px, {stripe_b} 152px)",
+    ]
+    if _BG_SPORTY_URI:
+        layers.append(f"linear-gradient(rgba(255,255,255,0.22), rgba(255,255,255,0.22))")
+        layers.append(f'url("{_BG_SPORTY_URI}")')
+    else:
+        layers.append(base_grad)
+
+    bg_value = ", ".join(layers)
+    bg_size = "auto, auto, auto, auto, auto, cover" if _BG_SPORTY_URI else "auto"
+    st.markdown(
+        f"""
+        <style>
+        html, body, .stApp {{
+            background-image: {bg_value} !important;
+            background-size: {bg_size} !important;
+            background-position: center !important;
+            background-attachment: fixed !important;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 @st.cache_data
@@ -531,42 +569,35 @@ def render_stepper(current_step: int) -> None:
 
 
 def render_hero(step: int) -> None:
-    if step == 1:
-        st.html(
-            '<div class="hero-base hero-step1">'
-            '<div>'
-            '<div class="hero-badge"><span>UAS KECERDASAN ARTIFISIAL 2026 • FUZZY LOGIC + CBR</span></div>'
-            '<div class="hero-title">🏍️ MotoMatch</div>'
-            '</div>'
-            '</div>'
-        )
-    elif step == 2:
-        st.html(
-            f'<div class="hero-base hero-step2">'
-            f'<div>'
-            f'<div class="hero-badge hero-badge-orange"><span>PILIH GAYA BERKENDARA</span></div>'
-            f'<div class="hero-title">🏍️ MotoMatch</div>'
-            f'</div>'
-            f'<div class="hero-chips">'
-            f'<span class="hero-chip">💰 Budget: {format_rupiah(st.session_state.budget)}</span>'
-            f'</div>'
-            f'</div>'
-        )
-    else:
-        kat_label = CATEGORY_META.get(st.session_state.kategori, CATEGORY_META["Semua"])["title"]
-        st.html(
-            f'<div class="hero-base hero-step3">'
-            f'<div>'
-            f'<div class="hero-badge hero-badge-red"><span>HASIL PENCOCOKAN</span></div>'
-            f'<div class="hero-title">🏍️ MotoMatch</div>'
-            f'</div>'
-            f'<div class="hero-chips">'
-            f'<span class="hero-chip">💰 {format_rupiah(st.session_state.budget)}</span>'
-            f'<span class="hero-chip">🎨 {kat_label}</span>'
-            f'<span class="hero-chip">📍 {st.session_state.kota_banten}</span>'
-            f'</div>'
-            f'</div>'
-        )
+    """Hero bar konsisten dengan logo MotoMatch yang bisa diklik untuk langsung kembali ke Layar 1 tanpa refresh."""
+    with st.container(key="hero_bar"):
+        left, right = st.columns([1.4, 1.6], vertical_alignment="center")
+        with left:
+            st.html('<div class="hero-badge"><span>UAS KECERDASAN ARTIFISIAL 2026 • FUZZY LOGIC + CBR</span></div>')
+            if st.button(
+                "🏍️ MotoMatch",
+                key="motomatch_logo_home",
+                help="Klik untuk kembali ke halaman utama",
+            ):
+                st.session_state.step = 1
+                st.session_state.open_cicilan = ""
+                st.rerun()
+        with right:
+            if step == 2:
+                st.html(
+                    f'<div class="hero-chips-wrap">'
+                    f'<span class="hero-chip">💰 Budget: {format_rupiah(st.session_state.budget)}</span>'
+                    f'</div>'
+                )
+            elif step == 3:
+                kat_label = CATEGORY_META.get(st.session_state.kategori, CATEGORY_META["Semua"])["title"]
+                st.html(
+                    f'<div class="hero-chips-wrap">'
+                    f'<span class="hero-chip">💰 {format_rupiah(st.session_state.budget)}</span>'
+                    f'<span class="hero-chip">🎨 {kat_label}</span>'
+                    f'<span class="hero-chip">📍 {st.session_state.kota_banten}</span>'
+                    f'</div>'
+                )
 
 
 def render_category_card_html(cat_key: str, count_in: int, count_total: int) -> str:
@@ -577,7 +608,9 @@ def render_category_card_html(cat_key: str, count_in: int, count_total: int) -> 
     else:
         media_html = (
             f'<div style="width:100%; height:100%; display:flex; align-items:center; '
-            f'justify-content:center; font-size:3rem; background:{meta["color"]}18;">{meta["icon"]}</div>'
+            f'justify-content:center; font-size:3rem; '
+            f'background: repeating-linear-gradient(-45deg, {meta["color"]}18, {meta["color"]}18 14px, {meta["color"]}08 14px, {meta["color"]}08 28px);">'
+            f'{meta["icon"]}</div>'
         )
     return (
         f'<div class="cat-card" style="border-top: 4px solid {meta["color"]};">'
@@ -627,6 +660,7 @@ with st.sidebar:
 # HALAMAN 1: ALUR 3 LANGKAH REKOMENDASI (TAMPILAN BERBEDA PER LAYAR)
 # ==============================================================================
 if page == "🔍 Cari Rekomendasi":
+    apply_screen_background(st.session_state.step)
     render_hero(st.session_state.step)
     render_stepper(st.session_state.step)
 
@@ -982,6 +1016,7 @@ if page == "🔍 Cari Rekomendasi":
 # HALAMAN 2: DIREKTORI DEALER RESMI BANTEN (84 LOKASI)
 # ==============================================================================
 elif page == "🏪 Direktori Dealer Banten":
+    apply_screen_background(1)
     st.title("🏪 Direktori Dealer Resmi Motor se-Banten")
     st.caption(
         f"Mencakup **{SUMMARY['total_dealer']} lokasi** dari seluruh 8 kota/kabupaten di Banten "
@@ -1034,6 +1069,7 @@ elif page == "🏪 Direktori Dealer Banten":
 # HALAMAN 3: EVALUASI MODEL (TUGAS 04: BASELINE VS IMPROVED)
 # ==============================================================================
 elif page == "📊 Evaluasi Model (Tugas 04)":
+    apply_screen_background(1)
     st.title("📊 Evaluasi Model AI — Baseline vs Improved")
     st.caption(
         f"Pengujian otomatis pada **{len(SCENARIOS)} skenario pengguna wilayah Banten** (`data/skenario_uji.csv`)."
@@ -1095,6 +1131,7 @@ elif page == "📊 Evaluasi Model (Tugas 04)":
 # HALAMAN 4: DATASET & RESPONSIBLE AI (TUGAS 02 & 05)
 # ==============================================================================
 else:
+    apply_screen_background(1)
     st.title("📂 Dataset, Sumber Data & Responsible AI")
 
     tab1, tab2, tab3, tab4 = st.tabs(
