@@ -8,8 +8,10 @@ Jalankan dengan:
 
 from __future__ import annotations
 
+import base64
 import re
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import quote_plus
 
 import pandas as pd
@@ -32,8 +34,11 @@ from src.preprocessing import (
     simulate_installment,
 )
 
+BASE_DIR = Path(__file__).resolve().parent
+ASSETS_DIR = BASE_DIR / "assets"
+
 # ==============================================================================
-# KONFIGURASI HALAMAN & GAYA (TEMA MODERN SEIRAMA SLIDE UAS)
+# KONFIGURASI HALAMAN & GAYA MODERN (LIGHT THEME + LAYOUT BERBEDA PER LAYAR)
 # ==============================================================================
 st.set_page_config(
     page_title="MotoMatch • AI Rekomendasi Motor",
@@ -45,111 +50,428 @@ st.set_page_config(
 CUSTOM_CSS = """
 <style>
     .stApp {
-        background-color: #ffffff;
+        background-color: #f8fafc;
         color: #0f172a;
     }
-    .hero-box {
-        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 60%, #eff6ff 100%);
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 1.5rem 1.8rem;
-        margin-bottom: 1.2rem;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    header[data-testid="stHeader"] {
+        background: transparent !important;
+    }
+    section[data-testid="stSidebar"] {
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(8px);
+        border-right: 2px solid #e2e8f0;
+        box-shadow: 4px 0 18px rgba(15, 23, 42, 0.04);
+    }
+    div[data-testid="stVerticalBlockBorderWrapper"] {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(6px);
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    .stButton > button[kind="primary"] {
+        background: linear-gradient(110deg, #1d4ed8 0%, #2563eb 65%, #0ea5e9 100%);
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .stButton > button[kind="primary"]:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    }
+
+    /* ---------------- HERO SPORTY BERBEDA PER LAYAR ---------------- */
+    .hero-base {
+        position: relative;
+        border-radius: 18px;
+        padding: 1.45rem 1.85rem;
+        margin-bottom: 1.1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        overflow: hidden;
+        color: #ffffff;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+    }
+    .hero-step1 {
+        background: linear-gradient(120deg, #0f172a 0%, #1e3a8a 70%, #2563eb 100%);
+        border-left: 6px solid #38bdf8;
+    }
+    .hero-step2 {
+        background: linear-gradient(120deg, #0f172a 0%, #312e81 65%, #ea580c 100%);
+        border-left: 6px solid #fb923c;
+    }
+    .hero-step3 {
+        background: linear-gradient(120deg, #0f172a 0%, #1e293b 62%, #dc2626 100%);
+        border-left: 6px solid #ef4444;
     }
     .hero-badge {
         display: inline-block;
-        background: #dbeafe;
-        color: #1d4ed8;
-        border: 1px solid #93c5fd;
-        border-radius: 999px;
-        padding: 0.2rem 0.85rem;
-        font-size: 0.78rem;
-        font-weight: 700;
-        margin-bottom: 0.6rem;
-    }
-    .hero-title {
-        color: #0f172a;
-        font-size: 1.9rem;
-        font-weight: 800;
-        margin: 0.1rem 0 0.4rem 0;
-    }
-    .hero-sub {
-        color: #475569;
-        font-size: 0.96rem;
-        margin: 0;
-    }
-    .step-pill {
-        display: inline-block;
-        padding: 0.35rem 0.95rem;
-        border-radius: 999px;
-        font-size: 0.82rem;
-        font-weight: 700;
-        margin-right: 0.4rem;
-    }
-    .step-active {
         background: #2563eb;
         color: #ffffff;
+        border-radius: 4px;
+        padding: 0.22rem 0.85rem;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        margin-bottom: 0.5rem;
+        transform: skewX(-10deg);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .hero-badge span {
+        display: inline-block;
+        transform: skewX(10deg);
+    }
+    .hero-badge-orange {
+        background: #ea580c;
+    }
+    .hero-badge-red {
+        background: #dc2626;
+    }
+    .hero-title {
+        color: #ffffff;
+        font-size: 2rem;
+        font-weight: 900;
+        font-style: italic;
+        letter-spacing: 0.01em;
+        margin: 0;
+        line-height: 1.15;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    }
+    .hero-chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .hero-chip {
+        background: rgba(15, 23, 42, 0.62);
+        color: #f8fafc;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        backdrop-filter: blur(4px);
+        border-radius: 999px;
+        padding: 0.32rem 0.85rem;
+        font-size: 0.79rem;
+        font-weight: 700;
+    }
+
+    /* ---------------- STEPPER SPORTY ---------------- */
+    .stepper-wrap {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 1.1rem;
+    }
+    .step-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0.42rem 1.1rem;
+        border-radius: 6px;
+        font-size: 0.82rem;
+        font-weight: 800;
+        transform: skewX(-10deg);
+    }
+    .step-pill span {
+        transform: skewX(10deg);
+    }
+    .step-active {
+        background: linear-gradient(110deg, #1d4ed8 0%, #ef4444 100%);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
     }
     .step-done {
-        background: #eff6ff;
+        background: #ffffff;
         color: #1d4ed8;
-        border: 1px solid #93c5fd;
+        border: 1.5px solid #2563eb;
     }
     .step-idle {
-        background: #f1f5f9;
+        background: rgba(255, 255, 255, 0.88);
         color: #64748b;
         border: 1px solid #cbd5e1;
     }
+
+    /* ---------------- KARTU KPI LAYAR 1 ---------------- */
+    .kpi-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-top: 4px solid #2563eb;
+        border-radius: 14px;
+        padding: 1rem 1.2rem;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        margin-bottom: 0.85rem;
+    }
+    .kpi-card-green {
+        border-top-color: #059669;
+    }
+    .kpi-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #64748b;
+        margin-bottom: 0.25rem;
+    }
+    .kpi-value {
+        font-size: 1.7rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.1;
+    }
+
+    /* ---------------- KARTU KATEGORI BERGAMBAR (LAYAR 2) ---------------- */
+    .cat-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        margin-bottom: 0.5rem;
+    }
+    .cat-img-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #f1f5f9;
+        overflow: hidden;
+    }
+    .cat-img-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .cat-badge-overlay {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        padding: 0.28rem 0.78rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+    .cat-count-overlay {
+        position: absolute;
+        bottom: 12px;
+        right: 12px;
+        padding: 0.24rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: rgba(15, 23, 42, 0.80);
+        color: #ffffff;
+        backdrop-filter: blur(4px);
+    }
+    .cat-body {
+        padding: 1rem 1.15rem 0.9rem 1.15rem;
+    }
+    .cat-title {
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 0.3rem 0;
+    }
+    .cat-desc {
+        font-size: 0.89rem;
+        color: #475569;
+        margin: 0;
+        min-height: 2.55rem;
+        line-height: 1.45;
+    }
+
+    /* ---------------- KARTU REKOMENDASI (LAYAR 3) ---------------- */
     .motor-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 1.15rem 1.3rem;
-        margin-bottom: 0.9rem;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        border-left: 5px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 1rem 1.2rem;
+        margin-bottom: 0.65rem;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
     }
     .motor-card-top {
-        border: 2px solid #2563eb;
-        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.10);
+        border: 1.5px solid #93c5fd;
+        border-left: 6px solid #2563eb;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.10);
+    }
+    .motor-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+    .motor-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex: 1;
+        min-width: 240px;
+    }
+    .motor-thumb {
+        width: 108px;
+        height: 62px;
+        border-radius: 10px;
+        object-fit: cover;
+        border: 1px solid #e2e8f0;
+        flex-shrink: 0;
+        background: #f1f5f9;
+    }
+    .motor-name {
+        font-size: 1.22rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 0.25rem;
     }
     .tag {
         display: inline-block;
-        padding: 0.16rem 0.6rem;
+        padding: 0.16rem 0.62rem;
         border-radius: 999px;
-        font-size: 0.74rem;
+        font-size: 0.73rem;
         font-weight: 600;
-        margin-right: 0.35rem;
-        margin-top: 0.25rem;
+        margin-right: 0.32rem;
+        margin-top: 0.22rem;
         background: #f1f5f9;
         color: #334155;
-        border: 1px solid #cbd5e1;
+        border: 1px solid #e2e8f0;
     }
     .tag-ok { background: #dcfce7; color: #166534; border-color: #86efac; }
     .tag-warn { background: #fef9c3; color: #854d0e; border-color: #fde047; }
     .tag-info { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+
+    .score-box {
+        text-align: right;
+        min-width: 120px;
+    }
     .score-big {
         font-size: 1.75rem;
         font-weight: 800;
         color: #2563eb;
-        line-height: 1.1;
-    }
-    .motor-name {
-        font-size: 1.25rem;
-        font-weight: 800;
-        color: #0f172a;
+        line-height: 1.05;
     }
     .score-caption {
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         color: #64748b;
+        margin-bottom: 0.32rem;
+    }
+    .score-track {
+        width: 112px;
+        height: 6px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        margin-left: auto;
+        overflow: hidden;
+    }
+    .score-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+    }
+    .reason-box {
+        background: #f1f5f9;
+        border-left: 3px solid #2563eb;
+        border-radius: 0 10px 10px 0;
+        padding: 0.55rem 0.85rem;
+        font-size: 0.88rem;
+        color: #334155;
+        margin: 0.35rem 0 0.55rem 0;
     }
 </style>
 """
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
+# Metadata visual tiap kategori (gambar unik untuk tiap kartu!)
+CATEGORY_META = {
+    "Harian": {
+        "title": "Harian & Irit",
+        "icon": "🛵",
+        "badge": "Hemat & Praktis",
+        "color": "#059669",
+        "image": "cat_harian.jpg",
+        "desc": "Matic & bebek nyaman untuk kerja/kuliah harian, hemat bensin, perawatan mudah.",
+    },
+    "Sport-Trail": {
+        "title": "Sport & Trail",
+        "icon": "🏁",
+        "badge": "Bertenaga & Tangguh",
+        "color": "#ea580c",
+        "image": "cat_sport_trail.jpg",
+        "desc": "Motor bertenaga, sporty, atau tangguh untuk jalanan menanjak dan berbatu.",
+    },
+    "Retro-Custom": {
+        "title": "Retro / Siap Custom",
+        "icon": "✨",
+        "badge": "Gaya Klasik",
+        "color": "#7c3aed",
+        "image": "cat_retro_custom.jpg",
+        "desc": "Desain klasik pabrikan bergaya retro, cafe racer/tracker ringan, & skuter Eropa.",
+    },
+    "Semua": {
+        "title": "Tampilkan Semua",
+        "icon": "🌟",
+        "badge": "Semua Gaya",
+        "color": "#2563eb",
+        "image": "cat_semua.jpg",
+        "desc": "Bandingkan seluruh kategori sekaligus dan temukan pilihan paling cocok.",
+    },
+}
+
 
 # ==============================================================================
-# DATA LOADING & STATE
+# HELPER GAMBAR, DATA LOADING & STATE
 # ==============================================================================
+@st.cache_data
+def load_image_data_uri(filename: str) -> str:
+    """Membaca file gambar di folder assets/ menjadi data URI base64 agar rapi & cepat."""
+    path = ASSETS_DIR / filename
+    if not path.exists():
+        return ""
+    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
+# Inject background motorsport sporty & banner hero carbon ke seluruh layar
+_BG_SPORTY_URI = load_image_data_uri("bg_sporty.jpg")
+_HERO_SPORTY_URI = load_image_data_uri("hero_sporty.jpg")
+_SPORTY_DYNAMIC_CSS = ""
+if _BG_SPORTY_URI:
+    _SPORTY_DYNAMIC_CSS += f"""
+    .stApp {{
+        background-image: url("{_BG_SPORTY_URI}");
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+        background-repeat: no-repeat;
+    }}
+    """
+if _HERO_SPORTY_URI:
+    _SPORTY_DYNAMIC_CSS += f"""
+    .hero-step1 {{
+        background-image: linear-gradient(100deg, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.58) 60%, rgba(37,99,235,0.28) 100%), url("{_HERO_SPORTY_URI}");
+        background-size: cover;
+        background-position: center right;
+    }}
+    .hero-step2 {{
+        background-image: linear-gradient(100deg, rgba(15,23,42,0.88) 0%, rgba(49,46,129,0.58) 58%, rgba(234,88,12,0.32) 100%), url("{_HERO_SPORTY_URI}");
+        background-size: cover;
+        background-position: center right;
+    }}
+    .hero-step3 {{
+        background-image: linear-gradient(100deg, rgba(15,23,42,0.92) 0%, rgba(30,41,59,0.62) 55%, rgba(220,38,38,0.34) 100%), url("{_HERO_SPORTY_URI}");
+        background-size: cover;
+        background-position: center right;
+    }}
+    """
+if _SPORTY_DYNAMIC_CSS:
+    st.markdown(f"<style>{_SPORTY_DYNAMIC_CSS}</style>", unsafe_allow_html=True)
+
+
 @st.cache_data
 def get_cached_data():
     return load_motors(), load_dealers(), load_scenarios(), get_dataset_summary()
@@ -165,7 +487,6 @@ DEFAULT_STATE = {
     "prioritas": "Irit BBM",
     "brand": "Semua",
     "kota_banten": "Kota Serang",
-    "strict_budget": False,
     "top_n": 5,
     "dp_persen": 20,
     "tenor_bulan": 23,
@@ -182,8 +503,7 @@ def parse_rupiah_input(raw: str, fallback: int = 20_000_000) -> tuple[int, bool]
     digits = re.sub(r"[^\d]", "", raw or "")
     if not digits:
         return fallback, False
-    val = int(digits)
-    return val, True
+    return int(digits), True
 
 
 def render_stepper(current_step: int) -> None:
@@ -192,29 +512,92 @@ def render_stepper(current_step: int) -> None:
         (2, "2. Pilih Kategori Gaya"),
         (3, "3. Rekomendasi"),
     ]
-    html = []
+    pills = []
     for num, label in labels:
         if num < current_step:
             cls = "step-pill step-done"
+            prefix = "✓ "
         elif num == current_step:
             cls = "step-pill step-active"
+            prefix = ""
         else:
             cls = "step-pill step-idle"
-        html.append(f'<span class="{cls}">{label}</span>')
-    st.markdown("".join(html), unsafe_allow_html=True)
-    st.write("")
+            prefix = ""
+        pills.append(f'<span class="{cls}"><span>{prefix}{label}</span></span>')
+    st.markdown(f'<div class="stepper-wrap">{"".join(pills)}</div>', unsafe_allow_html=True)
 
 
-def render_hero() -> None:
-    st.markdown(
-        """
-        <div class="hero-box">
-            <div class="hero-badge">UAS KECERDASAN ARTIFISIAL 2026 • FUZZY LOGIC + CBR</div>
-            <div class="hero-title">🏍️ MotoMatch</div>
+def render_hero(step: int) -> None:
+    if step == 1:
+        st.markdown(
+            """
+            <div class="hero-base hero-step1">
+                <div>
+                    <div class="hero-badge"><span>UAS KECERDASAN ARTIFISIAL 2026 • FUZZY LOGIC + CBR</span></div>
+                    <div class="hero-title">🏍️ MotoMatch</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    elif step == 2:
+        st.markdown(
+            f"""
+            <div class="hero-base hero-step2">
+                <div>
+                    <div class="hero-badge hero-badge-orange"><span>PILIH GAYA BERKENDARA</span></div>
+                    <div class="hero-title">🏍️ MotoMatch</div>
+                </div>
+                <div class="hero-chips">
+                    <span class="hero-chip">💰 Budget: {format_rupiah(st.session_state.budget)}</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        kat_label = CATEGORY_META.get(st.session_state.kategori, CATEGORY_META["Semua"])["title"]
+        st.markdown(
+            f"""
+            <div class="hero-base hero-step3">
+                <div>
+                    <div class="hero-badge hero-badge-red"><span>HASIL PENCOCOKAN</span></div>
+                    <div class="hero-title">🏍️ MotoMatch</div>
+                </div>
+                <div class="hero-chips">
+                    <span class="hero-chip">💰 {format_rupiah(st.session_state.budget)}</span>
+                    <span class="hero-chip">🎨 {kat_label}</span>
+                    <span class="hero-chip">📍 {st.session_state.kota_banten}</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+
+def render_category_card_html(cat_key: str, count_in: int, count_total: int) -> str:
+    meta = CATEGORY_META[cat_key]
+    uri = load_image_data_uri(meta["image"])
+    if uri:
+        media_html = f'<img src="{uri}" alt="{meta["title"]}"/>'
+    else:
+        media_html = (
+            f'<div style="width:100%; height:100%; display:flex; align-items:center; '
+            f'justify-content:center; font-size:3rem; background:{meta["color"]}18;">{meta["icon"]}</div>'
+        )
+    return f"""
+    <div class="cat-card" style="border-top: 4px solid {meta['color']};">
+        <div class="cat-img-wrap">
+            {media_html}
+            <span class="cat-badge-overlay" style="background:{meta['color']};">{meta['badge']}</span>
+            <span class="cat-count-overlay">{count_in} masuk budget • {count_total} total</span>
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
+        <div class="cat-body">
+            <div class="cat-title">{meta['icon']} {meta['title']}</div>
+            <p class="cat-desc">{meta['desc']}</p>
+        </div>
+    </div>
+    """
 
 
 # ==============================================================================
@@ -241,72 +624,92 @@ with st.sidebar:
     if page == "🔍 Cari Rekomendasi":
         st.caption(f"Langkah aktif: **{st.session_state.step} / 3**")
         if st.button("🔄 Mulai Ulang Pencarian", width="stretch"):
-            for k in ("step", "budget", "kategori", "jarak_km", "prioritas", "brand"):
+            for k in ("step", "budget", "kategori", "jarak_km", "prioritas", "brand", "open_cicilan"):
                 st.session_state[k] = DEFAULT_STATE[k]
             st.rerun()
 
 
 # ==============================================================================
-# HALAMAN 1: ALUR 3 LANGKAH REKOMENDASI
+# HALAMAN 1: ALUR 3 LANGKAH REKOMENDASI (TAMPILAN BERBEDA PER LAYAR)
 # ==============================================================================
 if page == "🔍 Cari Rekomendasi":
-    render_hero()
+    render_hero(st.session_state.step)
     render_stepper(st.session_state.step)
 
     # ------------------------------------------------------------------
-    # LANGKAH 1: FILTER BUDGET AWAL
+    # LAYAR 1: FILTER BUDGET AWAL
     # ------------------------------------------------------------------
     if st.session_state.step == 1:
-        # Baris input sejajar: Budget + Domisili
-        col_budget, col_domisili = st.columns([1.2, 1])
-        with col_budget:
-            default_text = f"{int(st.session_state.budget):,}".replace(",", ".")
-            raw_budget = st.text_input(
-                "Masukkan Budget",
-                value=default_text,
-                placeholder="Contoh: 20.000.000",
-                help="Boleh pakai titik pemisah ribuan (20.000.000) atau angka langsung (20000000).",
-            )
-            budget_input, is_valid_budget = parse_rupiah_input(raw_budget, int(st.session_state.budget))
-            if is_valid_budget:
-                st.session_state.budget = budget_input
-            else:
-                st.error("Masukkan angka harga yang valid, contoh: `20.000.000`.")
+        with st.container(border=True):
+            col_budget, col_domisili = st.columns([1.2, 1])
+            with col_budget:
+                default_text = f"{int(st.session_state.budget):,}".replace(",", ".")
+                raw_budget = st.text_input(
+                    "Masukkan Budget",
+                    value=default_text,
+                    placeholder="Contoh: 20.000.000",
+                    help="Boleh pakai titik pemisah ribuan (20.000.000) atau angka langsung (20000000).",
+                )
+                budget_input, is_valid_budget = parse_rupiah_input(raw_budget, int(st.session_state.budget))
+                if is_valid_budget:
+                    st.session_state.budget = budget_input
+                else:
+                    st.error("Masukkan angka harga yang valid, contoh: `20.000.000`.")
 
-        with col_domisili:
-            kota_list = sorted({d["kota"] for d in DEALERS})
-            st.session_state.kota_banten = st.selectbox(
-                "Domisili kamu di Banten (untuk dealer terdekat)",
-                kota_list,
-                index=kota_list.index(st.session_state.kota_banten)
-                if st.session_state.kota_banten in kota_list
-                else 0,
-            )
+            with col_domisili:
+                kota_list = sorted({d["kota"] for d in DEALERS})
+                st.session_state.kota_banten = st.selectbox(
+                    "Domisili kamu di Banten (untuk dealer terdekat)",
+                    kota_list,
+                    index=kota_list.index(st.session_state.kota_banten)
+                    if st.session_state.kota_banten in kota_list
+                    else 0,
+                )
 
         in_budget = filter_motors(MOTORS, budget_max=budget_input, hard_budget_filter=True)
-
-        c1, c2 = st.columns(2)
-        c1.metric("Motor Masuk Budget", f"{len(in_budget)} unit")
         brands_avail = sorted({m["brand"] for m in in_budget})
-        c2.metric("Brand Tersedia", f"{len(brands_avail)} / 5")
+
+        st.write("")
+        k1, k2 = st.columns(2)
+        with k1:
+            st.markdown(
+                f"""
+                <div class="kpi-card">
+                    <div class="kpi-label">Motor Masuk Budget</div>
+                    <div class="kpi-value">{len(in_budget)} unit</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with k2:
+            st.markdown(
+                f"""
+                <div class="kpi-card kpi-card-green">
+                    <div class="kpi-label">Brand Tersedia</div>
+                    <div class="kpi-value">{len(brands_avail)} / 5</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
         if in_budget:
-            st.markdown("#### Pratinjau Motor Masuk Budget")
-            df_prev = pd.DataFrame(
-                [
-                    {
-                        "Nama Motor": m["nama_motor"],
-                        "Brand": m["brand"],
-                        "Kategori": m["kategori"],
-                        "Tipe": m["tipe"],
-                        "Harga OTR": format_rupiah(m["harga_otr"]),
-                        "BBM (km/L)": m["konsumsi_bbm"],
-                        "CC": int(m["cc"]),
-                    }
-                    for m in sorted(in_budget, key=lambda x: x["harga_otr"])
-                ]
-            )
-            st.dataframe(df_prev, width="stretch", hide_index=True, height=300)
+            with st.container(border=True):
+                st.markdown("#### Pratinjau Motor Masuk Budget")
+                df_prev = pd.DataFrame(
+                    [
+                        {
+                            "Nama Motor": m["nama_motor"],
+                            "Brand": m["brand"],
+                            "Kategori": m["kategori"],
+                            "Tipe": m["tipe"],
+                            "Harga OTR": format_rupiah(m["harga_otr"]),
+                            "BBM (km/L)": m["konsumsi_bbm"],
+                            "CC": int(m["cc"]),
+                        }
+                        for m in sorted(in_budget, key=lambda x: x["harga_otr"])
+                    ]
+                )
+                st.dataframe(df_prev, width="stretch", hide_index=True, height=300)
         else:
             st.warning("Belum ada motor di bawah budget ini. Masukkan minimal Rp 18.282.000.")
 
@@ -323,56 +726,43 @@ if page == "🔍 Cari Rekomendasi":
                 st.rerun()
 
     # ------------------------------------------------------------------
-    # LANGKAH 2: PILIH KATEGORI GAYA MOTOR
+    # LAYAR 2: PILIH KATEGORI GAYA (KARTU VISUAL GAMBAR BERBEDA TIAP KATEGORI)
     # ------------------------------------------------------------------
     elif st.session_state.step == 2:
         budget_now = st.session_state.budget
-        categories = [
-            (
-                "Harian",
-                "🛵 Harian & Irit",
-                "Matic & bebek nyaman untuk kerja/kuliah harian, hemat bensin, perawatan mudah.",
-            ),
-            (
-                "Sport-Trail",
-                "🏁 Sport & Trail",
-                "Motor bertenaga, sporty, atau tangguh untuk jalanan berbukit/berbatu.",
-            ),
-            (
-                "Retro-Custom",
-                "✨ Retro / Siap Custom",
-                "Desain klasik pabrikan bergaya retro, cafe racer/tracker ringan, & skuter Eropa.",
-            ),
-            (
-                "Semua",
-                "🌟 Tampilkan Semua",
-                "Bandingkan seluruh kategori sekaligus dan biarkan AI mengurutkan yang terbaik.",
-            ),
-        ]
+        cat_keys = ["Harian", "Sport-Trail", "Retro-Custom", "Semua"]
 
-        cols = st.columns(2)
-        for idx, (cat_key, title, desc) in enumerate(categories):
-            count_in = len(
-                filter_motors(MOTORS, kategori=cat_key, budget_max=budget_now, hard_budget_filter=True)
-            )
-            count_total = len(filter_motors(MOTORS, kategori=cat_key))
-            with cols[idx % 2]:
-                with st.container(border=True):
-                    st.markdown(f"### {title}")
-                    st.write(desc)
-                    st.caption(f"Masuk budget: **{count_in}** unit · Total di database: **{count_total}** unit")
-                    if st.button(f"Pilih {title}", key=f"cat_{cat_key}", type="primary", width="stretch"):
+        for row_start in (0, 2):
+            cols = st.columns(2, gap="large")
+            for offset, cat_key in enumerate(cat_keys[row_start : row_start + 2]):
+                meta = CATEGORY_META[cat_key]
+                count_in = len(
+                    filter_motors(MOTORS, kategori=cat_key, budget_max=budget_now, hard_budget_filter=True)
+                )
+                count_total = len(filter_motors(MOTORS, kategori=cat_key))
+                with cols[offset]:
+                    st.markdown(
+                        render_category_card_html(cat_key, count_in, count_total),
+                        unsafe_allow_html=True,
+                    )
+                    if st.button(
+                        f"Pilih {meta['title']} →",
+                        key=f"cat_{cat_key}",
+                        type="primary",
+                        width="stretch",
+                    ):
                         st.session_state.kategori = cat_key
+                        st.session_state.open_cicilan = ""
                         st.session_state.step = 3
                         st.rerun()
+            st.write("")
 
-        st.write("")
         if st.button("← Kembali Ubah Budget"):
             st.session_state.step = 1
             st.rerun()
 
     # ------------------------------------------------------------------
-    # LANGKAH 3: REKOMENDASI AI + DETAIL + CICILAN + DEALER
+    # LAYAR 3: REKOMENDASI (KARTU MODERN + THUMBNAIL SESUAI KATEGORI)
     # ------------------------------------------------------------------
     else:
         _, top_nav_r = st.columns([3, 1])
@@ -385,7 +775,7 @@ if page == "🔍 Cari Rekomendasi":
                 st.session_state.step = 1
                 st.rerun()
 
-        # Panel Kontrol Preferensi Pengguna
+        # Panel Kontrol Filter
         with st.container(border=True):
             c1, c2, c3, c4 = st.columns(4)
             with c1:
@@ -439,7 +829,7 @@ if page == "🔍 Cari Rekomendasi":
                     index=[3, 5, 8].index(st.session_state.top_n),
                 )
 
-        # Jalankan Mesin AI (Improved: Fuzzy Logic + CBR)
+        # Jalankan Mesin AI (Fuzzy Logic + CBR)
         ai_res = recommend_motors(
             motors=MOTORS,
             budget_max=float(st.session_state.budget),
@@ -453,7 +843,6 @@ if page == "🔍 Cari Rekomendasi":
         )
         recs = ai_res["recommendations"]
 
-        # Daftar Hasil Rekomendasi
         if not recs:
             st.warning(
                 "Tidak ada motor yang cocok dengan filter ini. Coba naikkan budget atau pilih kategori **Semua**."
@@ -469,23 +858,37 @@ if page == "🔍 Cari Rekomendasi":
                 budget_tag_cls = "tag-ok" if m["masuk_budget"] else "tag-warn"
                 medal = "🥇" if rank == 1 else ("🥈" if rank == 2 else ("🥉" if rank == 3 else f"#{rank}"))
 
+                # Thumbnail kecil sesuai kategori motor
+                thumb_meta = CATEGORY_META.get(m["kategori"], CATEGORY_META["Semua"])
+                thumb_uri = load_image_data_uri(thumb_meta["image"])
+                thumb_html = (
+                    f'<img class="motor-thumb" src="{thumb_uri}" alt="{m["kategori"]}"/>'
+                    if thumb_uri
+                    else ""
+                )
+                bar_pct = max(0, min(100, m["skor_persen"]))
+
                 st.markdown(
                     f"""
                     <div class="{top_cls}">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-                            <div>
-                                <div class="motor-name">
-                                    {medal} {m['nama_motor']}
+                        <div class="motor-flex">
+                            <div class="motor-left">
+                                {thumb_html}
+                                <div>
+                                    <div class="motor-name">{medal} {m['nama_motor']}</div>
+                                    <span class="tag tag-info">{m['brand']}</span>
+                                    <span class="tag">{m['kategori']} • {m['tipe']}</span>
+                                    <span class="tag {budget_tag_cls}">{m['status_budget']}</span>
+                                    <span class="tag">{m['label_bbm']}</span>
+                                    <span class="tag">{m['label_nyaman']}</span>
                                 </div>
-                                <span class="tag tag-info">{m['brand']}</span>
-                                <span class="tag">{m['kategori']} • {m['tipe']}</span>
-                                <span class="tag {budget_tag_cls}">{m['status_budget']}</span>
-                                <span class="tag">{m['label_bbm']}</span>
-                                <span class="tag">{m['label_nyaman']}</span>
                             </div>
-                            <div style="text-align:right; min-width:110px;">
+                            <div class="score-box">
                                 <div class="score-big">{m['skor_persen']:.1f}%</div>
                                 <div class="score-caption">Skor Kecocokan</div>
+                                <div class="score-track">
+                                    <div class="score-fill" style="width:{bar_pct:.1f}%;"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -551,7 +954,10 @@ if page == "🔍 Cari Rekomendasi":
                                 "tergantung leasing, promo dealer, dan domisili.*"
                             )
 
-                st.markdown(f"**Alasannya:** {m['alasan']}")
+                st.markdown(
+                    f'<div class="reason-box"><b>Alasannya:</b> {m["alasan"]}</div>',
+                    unsafe_allow_html=True,
+                )
 
                 # Detail Dealer + Tombol Retain
                 with st.expander(f"📍 Dealer Resmi {m['brand']} Terdekat"):
@@ -598,7 +1004,7 @@ if page == "🔍 Cari Rekomendasi":
                                     "skor_kemiripan": m["skor_persen"],
                                 }
                             )
-                            st.success(f"Disimpan ke `data/riwayat_kasus_retain.csv`!")
+                            st.success("Disimpan ke `data/riwayat_kasus_retain.csv`!")
                 st.write("")
 
 
